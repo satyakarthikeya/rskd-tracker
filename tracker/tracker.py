@@ -17,12 +17,15 @@ from .kalman import BoxKalman
 
 @dataclass(frozen=True)
 class Settings:
-    """All times are in seconds, so they mean the same at any frame rate."""
+    """All times are in seconds, so they mean the same at any frame rate.
 
-    min_score: float = 0.5  # ignore weaker detections
-    min_iou: float = 0.3  # least overlap that can count as the same target
+    Defaults chosen by scripts/tune.py; see results/tuning_baseline.csv.
+    """
+
+    min_score: float = 0.7  # ignore weaker detections
+    min_iou: float = 0.2  # least overlap that can count as the same target
     confirm_s: float = 0.1  # how long a new track must survive to be shown
-    max_lost_s: float = 1.0  # how long a missing track keeps its ID
+    max_lost_s: float = 2.0  # how long a missing track keeps its ID
 
 
 class Track:
