@@ -1,5 +1,8 @@
 """Run the tracker on MOT17 detections and score it with TrackEval.
 
+Compares the baseline with camera motion correction. Settings are identical; only
+the camera warp is switched on or off.
+
     python scripts/evaluate.py              tuning sequences
     python scripts/evaluate.py --check      score the ground truth itself (expect ~100)
     python scripts/evaluate.py --test       test sequences; only with settings frozen
@@ -10,6 +13,7 @@ import contextlib
 import io
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +21,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "third_party" / "TrackEval")]
 
+import cv2  # noqa: E402
 import trackeval  # noqa: E402
+from tracker.camera_motion import CameraMotion  # noqa: E402
 from tracker.tracker import Settings, Tracker  # noqa: E402
 
 LABELS = ROOT / "data" / "labels" / "train"
@@ -31,15 +37,38 @@ def sequence_info(seq):
     return int(ini["Sequence"]["seqLength"]), float(ini["Sequence"]["frameRate"])
 
 
-def track_sequence(seq, settings, trace=None):
+def load_detections(seq):
+    return np.loadtxt(LABELS / seq / "det" / "det.txt", delimiter=",")
+
+
+def camera_warps(seq):
+    """Camera motion for every frame, in label pixels, estimated from the preview video."""
+    det = load_detections(seq)
+    video = cv2.VideoCapture(str(ROOT / "data" / "videos" / f"{seq}-raw.webm"))
+    motion, warps = CameraMotion(), []
+    for frame in range(1, sequence_info(seq)[0] + 1):
+        ok, image = video.read()
+        if not ok:
+            raise RuntimeError(f"{seq}: video ended at frame {frame}")
+        to_video = image.shape[1] / 1920  # previews are smaller than the label size
+        d = det[det[:, 0] == frame]
+        warp = motion.update(image, np.hstack([d[:, 2:4], d[:, 2:4] + d[:, 4:6]]) * to_video)
+        warp[:, 2] /= to_video
+        warps.append(warp)
+    return warps
+
+
+def track_sequence(seq, settings, trace=None, warps=None):
     """Returns rows of [frame, id, x, y, w, h, score]."""
     length, fps = sequence_info(seq)
-    det = np.loadtxt(LABELS / seq / "det" / "det.txt", delimiter=",")
+    det = load_detections(seq)
     tracker, rows = Tracker(settings, trace), []
     for frame in range(1, length + 1):  # every frame, including ones with no detections
         d = det[det[:, 0] == frame]
         boxes = np.hstack([d[:, 2:4], d[:, 2:4] + d[:, 4:6]])
-        for tid, (x1, y1, x2, y2), score in tracker.update(boxes, d[:, 6], 1 / fps):
+        for tid, (x1, y1, x2, y2), score in tracker.update(
+            boxes, d[:, 6], 1 / fps, None if warps is None else warps[frame - 1]
+        ):
             rows.append([frame, tid, x1, y1, x2 - x1, y2 - y1, score])
     return rows
 
@@ -99,26 +128,40 @@ def score(rows_by_seq, name, identity_only=False):
     return table
 
 
+def evaluate(seq):
+    """Score both versions on one sequence."""
+    start = time.perf_counter()
+    warps = camera_warps(seq)
+    warp_ms = 1000 * (time.perf_counter() - start) / len(warps)
+    lines = []
+    for name, w in [("baseline", None), ("camera_motion", warps)]:
+        start = time.perf_counter()
+        rows = track_sequence(seq, Settings(), warps=w)
+        ms = 1000 * (time.perf_counter() - start) / len(warps) + (warp_ms if w else 0)
+        r = score({seq: rows}, name)[seq]
+        lines.append(
+            f"{name:<15}{seq:<16}{r['HOTA']:7.1f}{r['IDF1']:7.1f}{r['MOTA']:7.1f}{r['IDSW']:10d}{ms:10.1f}"
+        )
+    return lines
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--check", action="store_true")
     group.add_argument("--test", action="store_true")
     args = parser.parse_args()
-    sequences = TEST if args.test else TUNE
     if args.check:
-        name, rows = "ground_truth", {s: ground_truth_rows(s) for s in sequences}
-    else:
-        name, rows = "baseline", {}
-        for seq in sequences:
-            start = time.perf_counter()
-            rows[seq] = track_sequence(seq, Settings())
-            ms = 1000 * (time.perf_counter() - start) / sequence_info(seq)[0]
-            print(f"{seq}: {ms:.1f} ms per frame, tracker only")
-    print(f"\n{name}: {'' if args.check else Settings()}")
-    print(f"{'sequence':<16}{'HOTA':>7}{'IDF1':>7}{'MOTA':>7}{'ID switches':>13}")
-    for seq, r in score(rows, name).items():
-        print(f"{seq:<16}{r['HOTA']:7.1f}{r['IDF1']:7.1f}{r['MOTA']:7.1f}{r['IDSW']:13d}")
+        for seq, r in score({s: ground_truth_rows(s) for s in TUNE}, "ground_truth").items():
+            print(seq, r)
+        return
+    print(Settings())
+    print(f"{'version':<15}{'sequence':<16}{'HOTA':>7}{'IDF1':>7}{'MOTA':>7}{'switches':>10}{'ms/frame':>10}")
+    with ProcessPoolExecutor(2) as pool:
+        for lines in pool.map(evaluate, TEST if args.test else TUNE):
+            print("\n".join(lines))
 
 
 if __name__ == "__main__":
