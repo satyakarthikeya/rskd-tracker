@@ -57,10 +57,11 @@ class Tracker:
         self.next_id = 1
         self.frame = 0
 
-    def update(self, boxes, scores, dt):
+    def update(self, boxes, scores, dt, warp=None):
         """Process one frame. Call it for empty frames too, so lost tracks age.
 
         boxes: N x 4 [x1, y1, x2, y2]; scores: N; dt: seconds since the last frame.
+        warp: optional 2x3 camera motion since the last frame (see camera_motion.py).
         Returns the visible confirmed tracks as [(id, box, score), ...].
         """
         s = self.settings
@@ -73,6 +74,8 @@ class Tracker:
         # 1. Predict where each target should be now.
         for track in self.tracks:
             track.kalman.predict(dt)
+            if warp is not None:
+                track.kalman.move_camera(warp)
             track.age_s += dt
             track.lost_s += dt
 
