@@ -1,0 +1,19 @@
+min_score  sequence           HOTA   IDF1   MOTA  switches
+0.2        MOT17-02-FRCNN     20.5   21.5   11.1        83
+0.2        MOT17-10-FRCNN     25.8   30.4   24.8       128
+0.2        mean IDF1                 25.9
+0.3        MOT17-02-FRCNN     21.2   22.2   14.5        50
+0.3        MOT17-10-FRCNN     27.4   35.0   28.7        64
+0.3        mean IDF1                 28.6
+0.4        MOT17-02-FRCNN     22.7   23.3   15.3        24
+0.4        MOT17-10-FRCNN     26.7   34.3   28.0        44
+0.4        mean IDF1                 28.8
+0.5        MOT17-02-FRCNN     23.7   22.9   15.4        16
+0.5        MOT17-10-FRCNN     26.5   35.8   25.7        20
+0.5        mean IDF1                 29.3
+0.6        MOT17-02-FRCNN     24.1   21.7   14.6        10
+0.6        MOT17-10-FRCNN     24.2   30.0   22.2        18
+0.6        mean IDF1                 25.8
+0.7        MOT17-02-FRCNN     22.9   20.1   13.1         6
+0.7        MOT17-10-FRCNN     21.1   24.2   17.4         9
+0.7        mean IDF1                 22.1
