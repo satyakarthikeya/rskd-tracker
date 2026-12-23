@@ -31,17 +31,6 @@ class BoxKalman:
         self.x[2:4] = np.maximum(self.x[2:4], 1.0)  # a box cannot shrink below a pixel
         self.P = F @ self.P @ F.T + accel**2 * G @ G.T
 
-    def move_camera(self, warp):
-        """Shift the state by the camera's own motion. warp is a 2x3 matrix [A | t]."""
-        A, t = warp[:, :2], warp[:, 2]
-        zoom = np.sqrt(abs(np.linalg.det(A)))
-        T = np.zeros((8, 8))
-        T[0:2, 0:2] = T[4:6, 4:6] = A  # centre and its speed rotate and zoom
-        T[2:4, 2:4] = T[6:8, 6:8] = zoom * np.eye(2)  # size only zooms
-        self.x = T @ self.x
-        self.x[:2] += t
-        self.P = T @ self.P @ T.T
-
     def update(self, z):
         """Blend in a measured box, trusting whichever is less uncertain."""
         R = np.eye(4) * (self.measure_std * max(z[3], 1.0)) ** 2

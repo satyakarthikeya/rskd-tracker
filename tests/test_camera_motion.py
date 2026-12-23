@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 
 from tracker.camera_motion import CameraMotion
+from tracker.camera_tracker import CameraMotionTracker
 from tracker.tracker import Tracker
 
 DT = 1 / 30
@@ -37,11 +38,11 @@ def test_blank_frames_mean_no_motion():
 
 def test_sudden_camera_jump_keeps_the_id_only_with_correction():
     def ids(corrected):
-        tracker, seen = Tracker(), set()
+        tracker, seen = (CameraMotionTracker if corrected else Tracker)(), set()
         for i in range(40):
             x = 100 + (80 if i >= 20 else 0)  # camera jumps 80 px; the person is 40 px wide
             warp = np.array([[1, 0, 80.0 if i == 20 else 0], [0, 1, 0]])
-            out = tracker.update([[x, 100, x + 40, 200]], [1], DT, warp if corrected else None)
+            out = tracker.update([[x, 100, x + 40, 200]], [1], DT, *([warp] if corrected else []))
             seen |= {t[0] for t in out}
         return len(seen)
 

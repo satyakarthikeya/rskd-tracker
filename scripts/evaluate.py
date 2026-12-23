@@ -1,7 +1,7 @@
 """Run the tracker on MOT17 detections and score it with TrackEval.
 
-Compares the baseline with camera motion correction. Settings are identical; only
-the camera warp is switched on or off.
+Compares the baseline with camera motion correction. Both use the same
+detections and settings; only the tracker class differs.
 
     python scripts/evaluate.py              tuning sequences
     python scripts/evaluate.py --check      score the ground truth itself (expect ~100)
@@ -24,6 +24,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "third_party" / "TrackEval")]
 import cv2  # noqa: E402
 import trackeval  # noqa: E402
 from tracker.camera_motion import CameraMotion  # noqa: E402
+from tracker.camera_tracker import CameraMotionTracker  # noqa: E402
 from tracker.tracker import Settings, Tracker  # noqa: E402
 
 LABELS = ROOT / "data" / "labels" / "train"
@@ -59,16 +60,19 @@ def camera_warps(seq):
 
 
 def track_sequence(seq, settings, trace=None, warps=None):
-    """Returns rows of [frame, id, x, y, w, h, score]."""
+    """Returns rows of [frame, id, x, y, w, h, score].
+
+    Runs the base tracker, or the camera motion tracker when warps are given.
+    """
     length, fps = sequence_info(seq)
     det = load_detections(seq)
-    tracker, rows = Tracker(settings, trace), []
+    tracker = (Tracker if warps is None else CameraMotionTracker)(settings, trace)
+    rows = []
     for frame in range(1, length + 1):  # every frame, including ones with no detections
         d = det[det[:, 0] == frame]
         boxes = np.hstack([d[:, 2:4], d[:, 2:4] + d[:, 4:6]])
-        for tid, (x1, y1, x2, y2), score in tracker.update(
-            boxes, d[:, 6], 1 / fps, None if warps is None else warps[frame - 1]
-        ):
+        camera = () if warps is None else (warps[frame - 1],)
+        for tid, (x1, y1, x2, y2), score in tracker.update(boxes, d[:, 6], 1 / fps, *camera):
             rows.append([frame, tid, x1, y1, x2 - x1, y2 - y1, score])
     return rows
 
