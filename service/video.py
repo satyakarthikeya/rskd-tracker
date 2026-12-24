@@ -10,7 +10,7 @@ import cv2
 import imageio_ffmpeg
 import numpy as np
 
-MAX_SECONDS = 20
+MAX_SECONDS = 60
 MAX_FPS = 30  # faster clips are thinned out to save time
 MAX_SIDE = 1280  # larger frames are shrunk to save time
 LARGEST_SOURCE_SIDE = 4096
@@ -27,7 +27,7 @@ class BadClip(Exception):
 def check_clip(path):
     """Returns (seconds, frames per second) or raises BadClip.
 
-    This only counts packets, which is quick; seconds can be a few frames short.
+    This reads the file without decoding it, which is quick; seconds can be a few frames short.
     """
     unreadable = BadClip("This file is not a video we can read. Please use MP4, MOV, WebM or AVI.")
     command = [FFMPEG, "-hide_banner", "-nostats", *SAFE_INPUT, "-i", str(path)]
@@ -38,20 +38,20 @@ def check_clip(path):
         raise unreadable from None
     about = done.stderr.decode(errors="replace")
     times = re.findall(rb"out_time_us=(\d+)", done.stdout)
-    counts = re.findall(rb"frame=\s*(\d+)", done.stdout)
     size = re.search(r"Video:.*?\b(\d{2,5})x(\d{2,5})\b", about)
-    if done.returncode or not times or not counts or not size:
+    if done.returncode or not times or not size:
         raise unreadable
-    seconds, frames = int(times[-1]) / 1e6, int(counts[-1])
-    if frames < 2 or seconds <= 0:
+    seconds = int(times[-1]) / 1e6
+    stated = re.search(r"([\d.]+) fps", about)
+    fps = float(stated[1]) if stated else 0
+    fps = min(fps, MAX_FPS) if fps >= 1 else MAX_FPS  # frames get evenly spaced anyway
+    if seconds * fps < 1.5:
         raise BadClip("This clip has no moving picture. Please upload a video.")
     if seconds > MAX_SECONDS + 0.5:  # allow for clips cut a few frames late
         raise BadClip(f"This clip is {seconds:.0f} seconds long. The limit is {MAX_SECONDS} seconds.")
     if max(int(size[1]), int(size[2])) > LARGEST_SOURCE_SIDE:
         raise BadClip(f"This video is too large. The limit is {LARGEST_SOURCE_SIDE} pixels per side.")
-    stated = re.search(r"([\d.]+) fps", about)
-    fps = float(stated[1]) if stated and float(stated[1]) > 0 else frames / seconds
-    return seconds, float(np.clip(fps, 1, MAX_FPS))
+    return seconds, fps
 
 
 def read_frames(path, fps):

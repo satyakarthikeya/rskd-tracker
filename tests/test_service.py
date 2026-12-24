@@ -101,7 +101,7 @@ def test_bad_inputs_get_a_clear_message(client, tmp_path):
         (empty, "No video"),
         (picture, "not a video"),
         (playlist, "not a video"),
-        (make_clip(tmp_path / "long.mp4", 25), "limit is 20 seconds"),
+        (make_clip(tmp_path / "long.mp4", 65), "limit is 60 seconds"),
     ]
     for path, message in cases:
         answer = send(client, path)
@@ -110,8 +110,8 @@ def test_bad_inputs_get_a_clear_message(client, tmp_path):
     assert client.post("/track").status_code == 400
 
 
-def test_twenty_seconds_is_allowed(client, tmp_path):
-    answer = send(client, make_clip(tmp_path / "limit.mp4", 20))
+def test_sixty_seconds_is_allowed(client, tmp_path):
+    answer = send(client, make_clip(tmp_path / "limit.mp4", 60))
     assert answer.status_code == 202
     assert wait(client, answer.json()["job_id"])["status"] == "done"
 

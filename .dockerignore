@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!scripts/fetch_model.py
+!tracker
+!service
+**/__pycache__

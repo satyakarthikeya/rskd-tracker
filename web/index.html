@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep the ID</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Keep the ID</h1>
+  <p>Upload a short clip. Every person gets a box and a number that stays with them, even when the camera moves.</p>
+</header>
+<main>
+  <form id="form">
+    <label id="drop" for="file">
+      <strong id="chosen">Choose a video or drop it here</strong>
+      <span>MP4, MOV, WebM or AVI. Up to 60 seconds and 200 MB.</span>
+      <input id="file" type="file" accept="video/*,.mp4,.mov,.webm,.avi">
+    </label>
+    <button id="send" disabled>Track people</button>
+  </form>
+
+  <p id="error" role="alert" hidden></p>
+
+  <section id="working" hidden>
+    <p id="step" role="status"></p>
+    <progress id="bar" max="100" value="0" aria-labelledby="step"></progress>
+  </section>
+
+  <section id="result" hidden>
+    <div>
+      <video id="video" controls playsinline muted></video>
+      <a id="download" download="tracked.mp4">Download this clip</a>
+    </div>
+    <div>
+      <h2 id="count"></h2>
+      <p class="hint">Click an ID to jump to when it first appears. IDs on screen now are highlighted.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>ID</th><th>First seen</th><th>Last seen</th></tr></thead>
+          <tbody id="tracks"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

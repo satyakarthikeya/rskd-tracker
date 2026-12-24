@@ -14,10 +14,10 @@ SCORE_LIMIT = 0.5  # the tracker's min_score for these boxes; see results/tuning
 
 
 class PersonDetector:
-    def __init__(self, model=MODEL, min_score=0.1, max_overlap=0.6, threads=0):
+    def __init__(self, model=MODEL, min_score=0.1, max_overlap=0.6, threads=4):
         """min_score only removes hopeless boxes; the tracker applies its own limit."""
         options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = threads  # 0 lets ONNX Runtime decide
+        options.intra_op_num_threads = threads  # 4 was fastest in Docker; using all 16 was slowest
         self.session = onnxruntime.InferenceSession(
             str(model), options, providers=["CPUExecutionProvider"]
         )
