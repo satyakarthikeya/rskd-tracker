@@ -90,6 +90,8 @@ python -m pytest
 python scripts/evaluate.py --test
 ```
 
+A message about BURST and `pycocotools` is harmless: that part of TrackEval is not used here.
+
 ## Work by others
 
 - [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) detector (Apache 2.0)
