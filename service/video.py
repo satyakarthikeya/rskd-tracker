@@ -10,7 +10,7 @@ import cv2
 import imageio_ffmpeg
 import numpy as np
 
-MAX_SECONDS = 60
+MAX_SECONDS = 20
 MAX_FPS = 30  # faster clips are thinned out to save time
 MAX_SIDE = 1280  # larger frames are shrunk to save time
 LARGEST_SOURCE_SIDE = 4096
