@@ -99,6 +99,14 @@ A message about BURST and `pycocotools` is harmless: that part of TrackEval is n
 - [MOT17](https://motchallenge.net) data (CC BY-NC-SA 3.0), downloaded by script, not stored here
   except for the ID switch pictures
 - Ideas from [SORT](https://arxiv.org/abs/1602.00763) (baseline) and
-  [BoT-SORT](https://arxiv.org/abs/2206.14651) (camera motion); the tracking code here is my own
+  [BoT-SORT](https://arxiv.org/abs/2206.14651) (camera motion); the tracking code
+  was written for this project, not copied from them
 - SciPy solves the matching step, and OpenCV finds the camera movement
 - Sample video by Walking China (CC BY 3.0), see [samples/README.md](samples/README.md)
+
+## AI help
+
+Claude Code helped write the code and the text. I chose the direction, with camera motion correction
+as the one improvement. I also checked the work and looked for ways to improve it. The results were
+checked with the tests, by scoring the ground truth against itself (100 on every metric), and by
+running everything from a fresh clone.
