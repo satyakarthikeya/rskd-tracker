@@ -73,6 +73,8 @@ went from 2.5 to 19.0 ms per frame, and on a still camera (5.1 to 20.3 ms) that 
 - **Picture edges:** a person cut off by the edge teaches the tracker a wrong speed and size.
 - **Small or hidden people:** the small detector misses many. On the tuning sequences, average IDF1
   was 29 with YOLOX-Tiny and 49 with the MOT17 detections. The table above does not include this loss.
+  With YOLOX-Tiny boxes on MOT17-13, camera correction hardly helps: IDF1 goes from 22.4 to 24.0,
+  and ID switches from 28 to 29.
 - **The number of IDs is not a head count:** someone lost for too long is counted again.
 - **One clip at a time:** up to five more can wait, and a restart forgets all jobs.
 
@@ -92,11 +94,17 @@ python scripts/evaluate.py --test
 
 A message about BURST and `pycocotools` is harmless: that part of TrackEval is not used here.
 
+Three extra scripts, run the same way:
+
+- `python demo.py`: baseline and improved tracker side by side, in a window
+- `python crowd_timing.py`: time per step with 20 and 500 people
+- `python frame_rate_test.py`: what happens when frames arrive less often
+
 ## Work by others
 
 - [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) detector (Apache 2.0)
 - [TrackEval](https://github.com/JonathonLuiten/TrackEval) scoring code
-- [MOT17](https://motchallenge.net) data (CC BY-NC-SA 3.0), downloaded by script, not stored here
+- [MOT17](https://motchallenge.net/data/MOT17/) data (CC BY-NC-SA 3.0), downloaded by script, not stored here
   except for the ID switch pictures
 - Ideas from [SORT](https://arxiv.org/abs/1602.00763) (baseline) and
   [BoT-SORT](https://arxiv.org/abs/2206.14651) (camera motion); the tracking code
